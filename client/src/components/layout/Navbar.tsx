@@ -1,128 +1,73 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { GraduationCap, LogOut, User, BookOpen, LayoutDashboard, Upload } from 'lucide-react';
+import { GraduationCap, LogOut, User, BookOpen, LayoutDashboard, Calendar, Upload, Layers, Menu, X, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+
+const publicLinks = [
+  { to: '/courses', label: 'Course catalog', icon: BookOpen },
+  { to: '/offerings', label: 'Available courses', icon: Layers },
+];
+const studentLinks = [
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  ...publicLinks,
+  { to: '/my-courses', label: 'My courses', icon: Calendar },
+  { to: '/upload-timetable', label: 'Timetable', icon: Upload },
+];
 
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
-
+  const location = useLocation();
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === location.pathname;
+  const initials = user?.name?.trim().split(/\s+/).map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?';
+  const links = isAuthenticated ? studentLinks : publicLinks;
   const handleLogout = () => {
     logout();
+    setOpenPath(null);
     navigate('/login');
   };
 
-  const initials = user?.name
-    ?.split(' ')
-    .map((n) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center justify-between px-4 mx-auto max-w-7xl">
-        <Link to="/" className="flex items-center gap-2 font-semibold text-lg">
-          <GraduationCap className="h-6 w-6 text-primary" />
-          <span>VIT Courses</span>
+    <header className="workspace-sidebar">
+      <div className="sidebar-top">
+        <Link to={isAuthenticated ? '/dashboard' : '/courses'} className="brand" onClick={() => setOpenPath(null)}>
+          <span className="brand-mark"><GraduationCap size={23} strokeWidth={2} /></span>
+          <span><strong>VIT Courses</strong><small>Student workspace</small></span>
         </Link>
-
-        <nav className="hidden md:flex items-center gap-6">
-          <Link
-            to="/courses"
-            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Courses
-          </Link>
-          <Link
-            to="/offerings"
-            className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Available
-          </Link>
+        <button type="button" className="mobile-menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="workspace-navigation" onClick={() => setOpenPath(open ? null : location.pathname)}>
+          {open ? <X size={23} /> : <Menu size={23} />}
+        </button>
+      </div>
+      <div id="workspace-navigation" className={`sidebar-body ${open ? 'is-open' : ''}`}>
+        <nav aria-label="Main navigation" className="sidebar-nav">
+          <p className="nav-caption">ACADEMICS</p>
+          {links.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} end className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} onClick={() => setOpenPath(null)}>
+              <Icon size={19} strokeWidth={1.8} /><span>{label}</span>
+            </NavLink>
+          ))}
           {isAuthenticated && (
             <>
-              <Link
-                to="/dashboard"
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Dashboard
-              </Link>
-              <Link
-                to="/my-courses"
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-              >
-                My Courses
-              </Link>
-              <Link
-                to="/upload-timetable"
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Upload Timetable
-              </Link>
+              <p className="nav-caption account-caption">ACCOUNT</p>
+              <NavLink to="/profile" end className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} onClick={() => setOpenPath(null)}><User size={19} strokeWidth={1.8} /> My profile</NavLink>
             </>
           )}
         </nav>
-
-        <div className="flex items-center gap-3">
+        <div className="sidebar-bottom">
           {isAuthenticated ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-9 w-9 rounded-full">
-                  <Avatar className="h-9 w-9">
-                    <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end">
-                <div className="flex items-center gap-2 p-2">
-                  <div className="flex flex-col space-y-0.5">
-                    <p className="text-sm font-medium">{user?.name}</p>
-                    <p className="text-xs text-muted-foreground">{user?.email}</p>
-                  </div>
-                </div>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => navigate('/dashboard')}>
-                  <LayoutDashboard className="mr-2 h-4 w-4" />
-                  Dashboard
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/my-courses')}>
-                  <BookOpen className="mr-2 h-4 w-4" />
-                  My Courses
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/upload-timetable')}>
-                  <Upload className="mr-2 h-4 w-4" />
-                  Upload Timetable
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate('/profile')}>
-                  <User className="mr-2 h-4 w-4" />
-                  Profile
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout} className="text-destructive">
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Log out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <>
+              <Link to="/profile" className="sidebar-profile" onClick={() => setOpenPath(null)}>
+                <span className="sidebar-avatar">{initials}</span>
+                <span className="min-w-0 flex-1"><strong>{user?.name}</strong><small>{user?.registrationNumber || user?.email}</small></span>
+                <ChevronRight size={16} className="shrink-0" />
+              </Link>
+              <button type="button" className="nav-item logout" onClick={handleLogout}><LogOut size={18} /> Sign out</button>
+            </>
           ) : (
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/login">Log in</Link>
-              </Button>
-              <Button size="sm" asChild>
-                <Link to="/register">Sign up</Link>
-              </Button>
+            <div className="grid gap-2">
+              <Link className="guest-login" to="/login" onClick={() => setOpenPath(null)}>Sign in</Link>
+              <Link className="guest-register" to="/register" onClick={() => setOpenPath(null)}>Create account</Link>
             </div>
           )}
         </div>

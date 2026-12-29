@@ -1,31 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { statsApi } from '@/api/stats';
 import { enrollmentsApi } from '@/api/enrollments';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import { BookOpen, Users, GraduationCap, TrendingUp, Calendar, Upload, Award, Target } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { BookOpen, GraduationCap, TrendingUp, Calendar, Upload, Award, ArrowRight, Layers, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { useTimetableData, getActiveCourses } from '@/hooks/useTimetableData';
+import { buttonVariants } from '@/components/ui/button';
+import { useTimetableData } from '@/hooks/useTimetableData';
 import { EditCredits } from '@/components/dashboard/EditCredits';
 import { EditCGPA } from '@/components/dashboard/EditCGPA';
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const { courses: vtopCourses, stats: vtopStats, hasData: hasVtopData } = useTimetableData();
-
-  const { data: statsData, isLoading: statsLoading } = useQuery({
-    queryKey: ['dashboard-stats'],
-    queryFn: async () => {
-      const { data } = await statsApi.getDashboard();
-      return data.data?.stats;
-    },
-  });
-
-  const { data: enrollmentsData, isLoading: enrollmentsLoading } = useQuery({
+  const { stats: timetable, hasData } = useTimetableData();
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['my-enrollments', user?.studentId],
     queryFn: async () => {
       if (!user?.studentId) return null;
@@ -35,227 +24,139 @@ export function DashboardPage() {
     enabled: !!user?.studentId,
   });
 
-  const totalCreditsRequired = user?.totalCreditsRequired ?? 162;
-  const earnedCredits = user?.earnedCredits ?? 0;
-  const currentCgpa = user?.cgpa ?? 0;
-
-  const statCards = [
-    {
-      title: 'Total Credits Required',
-      value: totalCreditsRequired,
-      icon: Target,
-      color: 'text-primary',
-      bg: 'bg-primary/10',
-      editType: null,
-    },
-    {
-      title: 'Earned Credits',
-      value: earnedCredits.toFixed(1),
-      icon: Award,
-      color: 'text-success',
-      bg: 'bg-success/10',
-      editType: 'credits',
-      currentValue: earnedCredits,
-    },
-    {
-      title: 'Current CGPA',
-      value: currentCgpa.toFixed(2),
-      icon: TrendingUp,
-      color: 'text-warning',
-      bg: 'bg-warning/10',
-      editType: 'cgpa',
-      currentValue: currentCgpa,
-    },
-    {
-      title: 'Remaining Credits',
-      value: Math.max(0, totalCreditsRequired - earnedCredits),
-      icon: GraduationCap,
-      color: 'text-destructive',
-      bg: 'bg-destructive/10',
-      editType: null,
-    },
-  ];
+  const required = user?.totalCreditsRequired ?? 162;
+  const earned = user?.earnedCredits ?? 0;
+  const cgpa = user?.cgpa ?? 0;
+  const remaining = Math.max(0, required - earned);
+  const progress = required > 0 ? Math.min(100, Math.max(0, earned / required * 100)) : 0;
+  const active = data?.enrollments?.filter(e => e.status === 'Enrolled') ?? [];
+  const firstName = user?.name?.trim().split(/\s+/)[0] || 'student';
 
   return (
-    <div className="container mx-auto max-w-7xl px-4 py-8">
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-      >
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold tracking-tight">
-            Welcome back, {user?.name?.split(' ')[0]}
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Here's an overview of your academic progress
-          </p>
+    <div className="container mx-auto max-w-7xl px-4 py-8 space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">Good to see you, {firstName}.</h1>
+          <p className="text-muted-foreground mt-2 text-sm">Track your academic progress and manage course registration.</p>
         </div>
+        <Link to="/offerings" className={buttonVariants({ size: 'lg' })}>Explore courses <ArrowRight size={17} /></Link>
+      </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
-          {statCards.map((stat, i) => (
-            <motion.div
-              key={stat.title}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: i * 0.1 }}
-            >
-              <Card>
-                <CardContent className="p-6">
-                  {statsLoading ? (
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-24" />
-                      <Skeleton className="h-8 w-16" />
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm text-muted-foreground">{stat.title}</p>
-                          {stat.editType === 'credits' && (
-                            <EditCredits currentValue={stat.currentValue!} />
-                          )}
-                          {stat.editType === 'cgpa' && (
-                            <EditCGPA currentValue={stat.currentValue!} />
-                          )}
-                        </div>
-                        <p className="text-2xl font-bold mt-1">{stat.value}</p>
-                      </div>
-                      <div className={`h-10 w-10 rounded-lg ${stat.bg} flex items-center justify-center`}>
-                        <stat.icon className={`h-5 w-5 ${stat.color}`} />
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </motion.div>
+      <section aria-label="Academic progress" className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
+        <div className="relative overflow-hidden rounded-2xl bg-[#243e79] text-white p-6 sm:p-8">
+          <div className="absolute w-64 h-64 rounded-full border-[32px] border-white/5 -top-32 -right-14 pointer-events-none" />
+          <div className="relative flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="text-sm font-medium text-[#d8e2ff] flex items-center gap-2"><GraduationCap size={19} /> Degree progress</h2>
+              <p className="mt-5 flex flex-wrap items-baseline gap-2"><span className="text-4xl sm:text-5xl font-bold tracking-tight tabular-nums">{earned.toLocaleString()}</span><span className="text-[#d8e2ff] text-lg">/ {required} credits</span></p>
+              <p className="text-sm text-[#d8e2ff] mt-2">{remaining} credits remaining</p>
+            </div>
+            <div className="rounded-xl bg-white/10 px-4 py-3 text-center">
+              <p className="font-bold text-2xl tabular-nums">{Math.round(progress)}%</p>
+              <p className="text-xs text-[#d8e2ff]">Complete</p>
+            </div>
+          </div>
+          <div role="progressbar" aria-label="Degree credit progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="relative h-2.5 rounded-full bg-white/20 mt-7 overflow-hidden">
+            <div className="h-full bg-[#a4b9ff] rounded-full transition-[width]" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <Card className="py-0">
+            <CardContent className="p-5 h-full flex flex-col justify-between gap-4">
+              <div className="flex justify-between items-start gap-2">
+                <span className="size-10 rounded-xl bg-primary/10 text-primary grid place-items-center"><Award size={21} /></span>
+                <EditCredits currentValue={earned} />
+              </div>
+              <div><p className="text-xs text-muted-foreground font-medium">Earned credits</p><p className="text-3xl font-semibold mt-1 tabular-nums">{earned.toFixed(1)}</p></div>
+            </CardContent>
+          </Card>
+          <Card className="py-0">
+            <CardContent className="p-5 h-full flex flex-col justify-between gap-4">
+              <div className="flex justify-between items-start gap-2">
+                <span className="size-10 rounded-xl bg-success/10 text-success grid place-items-center"><TrendingUp size={21} /></span>
+                <EditCGPA currentValue={cgpa} />
+              </div>
+              <div><p className="text-xs text-muted-foreground font-medium">Current CGPA</p><p className="text-3xl font-semibold mt-1 tabular-nums">{cgpa.toFixed(2)}</p></div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      <section className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+        <Card className="py-0">
+          <div className="p-5 sm:p-6 flex flex-wrap gap-2 items-center justify-between border-b">
+            <div><h2 className="font-semibold text-lg tracking-tight">My enrolled courses</h2><p className="text-xs text-muted-foreground mt-1">{isLoading || isError ? 'Current registrations' : `${active.length} active registration${active.length === 1 ? '' : 's'}`}</p></div>
+            <Link to="/my-courses" className="text-primary text-sm font-medium flex items-center gap-1 hover:underline">View all <ArrowRight size={15} /></Link>
+          </div>
+          <CardContent className="p-5 sm:p-6">
+            {isLoading ? (
+              <div className="space-y-3" aria-label="Loading enrollments">{[1,2,3].map(i => <Skeleton key={i} className="h-14 w-full" />)}</div>
+            ) : isError ? (
+              <div className="py-8 text-center"><AlertCircle className="mx-auto mb-3 text-destructive" /><p className="font-medium">Unable to load enrollments</p><button className="mt-2 text-sm text-primary underline" onClick={() => refetch()}>Try again</button></div>
+            ) : !active.length ? (
+              <div className="py-9 text-center">
+                <div className="size-14 rounded-2xl bg-muted grid place-items-center mx-auto mb-4 text-muted-foreground"><BookOpen size={25} /></div>
+                <p className="font-semibold">No active registrations</p>
+                <p className="text-sm text-muted-foreground mt-1 mb-5">Find an available course and choose a slot to enroll.</p>
+                <Link to="/offerings" className={buttonVariants({ variant: 'outline' })}>Browse offerings</Link>
+              </div>
+            ) : (
+              <div className="divide-y">
+                {active.slice(0,5).map(course => (
+                  <div key={course.enrollmentId} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <span className="size-10 rounded-lg bg-primary/10 grid place-items-center shrink-0 text-primary"><BookOpen size={18} /></span>
+                    <div className="min-w-0 flex-1"><p className="font-medium text-sm">{course.courseName || course.courseCode}</p><p className="text-xs text-muted-foreground mt-1">{[course.courseCode, course.slot, course.venue].filter(Boolean).join(' · ')}</p></div>
+                    <Badge variant="secondary" className="text-success">Enrolled</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="py-0">
+          <div className="p-5 sm:p-6 flex items-center justify-between border-b gap-2">
+            <div><h2 className="font-semibold text-lg tracking-tight">VTOP timetable</h2><p className="text-xs text-muted-foreground mt-1">Your weekly schedule</p></div>
+            <Calendar size={22} className="text-primary" />
+          </div>
+          <CardContent className="p-5 sm:p-6">
+            {hasData && timetable ? (
+              <>
+                <div className="grid grid-cols-2 gap-3 mb-5">
+                  {[['Courses', timetable.totalCourses], ['Theory', timetable.theoryCourses], ['Labs', timetable.labCourses], ['Credits', timetable.totalCredits]].map(([label, n]) => (
+                    <div key={label} className="bg-muted/65 rounded-lg p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-bold text-2xl tabular-nums">{n}</p></div>
+                  ))}
+                </div>
+                <Link to="/upload-timetable" className={buttonVariants({ variant: 'outline', className: 'w-full' })}>View schedule <ArrowRight size={16} /></Link>
+              </>
+            ) : (
+              <div className="text-center py-6">
+                <span className="size-14 rounded-2xl bg-primary/10 text-primary grid place-items-center mx-auto mb-4"><Upload size={24} /></span>
+                <p className="font-semibold">Import your timetable</p>
+                <p className="text-sm text-muted-foreground mt-2 mb-5">Paste your VTOP course list to see classes, faculty and lab timings.</p>
+                <Link to="/upload-timetable" className={buttonVariants({ className: 'w-full' })}>Import timetable <ArrowRight size={16} /></Link>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
+      <section>
+        <h2 className="font-semibold tracking-tight text-lg mb-3">Quick access</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            { to: '/courses', title: 'Course catalog', detail: 'Browse subjects and credits', icon: BookOpen },
+            { to: '/offerings', title: 'Available courses', detail: 'Find faculty and open seats', icon: Layers },
+            { to: '/profile', title: 'My profile', detail: 'Manage academic details', icon: GraduationCap },
+          ].map(({to, title, detail, icon: Icon}) => (
+            <Link key={to} to={to} className="group bg-card border rounded-xl p-4 flex items-center gap-3 hover:border-primary/50 transition-colors">
+              <span className="size-10 rounded-lg bg-muted text-primary grid place-items-center shrink-0"><Icon size={19} /></span>
+              <span className="min-w-0 flex-1"><strong className="block text-sm font-semibold">{title}</strong><small className="block text-xs text-muted-foreground mt-1">{detail}</small></span>
+              <ArrowRight size={16} className="text-muted-foreground group-hover:text-primary shrink-0" />
+            </Link>
           ))}
         </div>
-
-        {hasVtopData && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-            className="mb-6"
-          >
-            <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">VTOP Timetable Imported</CardTitle>
-                </div>
-                <Button variant="ghost" size="sm" asChild>
-                  <Link to="/upload-timetable">View Schedule</Link>
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div>
-                    <p className="text-2xl font-bold text-primary">{vtopStats?.totalCourses}</p>
-                    <p className="text-xs text-muted-foreground">Total Courses</p>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-blue-600">{vtopStats?.theoryCourses}</p>
-                    <p className="text-xs text-muted-foreground">Theory</p>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-purple-600">{vtopStats?.labCourses}</p>
-                    <p className="text-xs text-muted-foreground">Labs</p>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-green-600">{vtopStats?.totalCredits}</p>
-                    <p className="text-xs text-muted-foreground">Credits</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-lg">My Enrolled Courses</CardTitle>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/my-courses">View all</Link>
-              </Button>
-            </CardHeader>
-            <CardContent>
-              {enrollmentsLoading ? (
-                <div className="space-y-3">
-                  {[1, 2, 3].map((i) => (
-                    <Skeleton key={i} className="h-14 w-full" />
-                  ))}
-                </div>
-              ) : !enrollmentsData?.enrollments?.length ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <BookOpen className="h-10 w-10 mx-auto mb-3 opacity-40" />
-                  <p>No courses enrolled yet</p>
-                  <Button variant="link" asChild className="mt-2">
-                    <Link to="/offerings">Browse available courses</Link>
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {enrollmentsData.enrollments.slice(0, 5).map((enrollment) => (
-                    <div
-                      key={enrollment.enrollmentId}
-                      className="flex items-center justify-between p-3 rounded-lg border"
-                    >
-                      <div>
-                        <p className="font-medium text-sm">{enrollment.courseName || enrollment.courseCode}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {enrollment.slot} • {enrollment.venue}
-                        </p>
-                      </div>
-                      <Badge
-                        variant={enrollment.status === 'Enrolled' ? 'default' : 'secondary'}
-                      >
-                        {enrollment.status}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Button variant="outline" className="w-full justify-start" asChild>
-                <Link to="/offerings">
-                  <BookOpen className="mr-2 h-4 w-4" />
-                  Browse Available Courses
-                </Link>
-              </Button>
-              <Button variant="outline" className="w-full justify-start" asChild>
-                <Link to="/courses">
-                  <GraduationCap className="mr-2 h-4 w-4" />
-                  Course Catalog
-                </Link>
-              </Button>
-              <Button variant="outline" className="w-full justify-start" asChild>
-                <Link to="/profile">
-                  <Users className="mr-2 h-4 w-4" />
-                  View Profile
-                </Link>
-              </Button>
-              {!hasVtopData && (
-                <Button variant="outline" className="w-full justify-start" asChild>
-                  <Link to="/upload-timetable">
-                    <Upload className="mr-2 h-4 w-4" />
-                    Import VTOP Timetable
-                  </Link>
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </motion.div>
+      </section>
     </div>
   );
 }

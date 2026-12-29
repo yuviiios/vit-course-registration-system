@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import type { TimetableCourse, TimetableStats } from '@/types';
-import { calculateStats } from '@/utils/timetableParser';
 
 const STORAGE_KEY = 'vit_timetable_data';
 
@@ -110,7 +109,7 @@ export function mergeCourses<T extends { courseCode: string }>(
         courseName: course.subjectName,
         vtopData: course,
         source: 'vtop',
-      } as T & { vtopData?: TimetableCourse; source: 'backend' | 'vtop' | 'both' });
+      } as unknown as T & { vtopData?: TimetableCourse; source: 'backend' | 'vtop' | 'both' });
     }
   });
 

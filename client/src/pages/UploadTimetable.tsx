@@ -7,7 +7,6 @@ import { CoursesTable } from '@/components/timetable/CoursesTable';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Upload,
@@ -62,9 +61,7 @@ export function UploadTimetablePage() {
     setError('');
 
     try {
-      // Simulate loading steps
       setLoadingStep('Reading Courses...');
-      await new Promise((resolve) => setTimeout(resolve, 500));
 
       const parsed = parseTimetable(inputText);
 
@@ -77,10 +74,8 @@ export function UploadTimetablePage() {
       }
 
       setLoadingStep('Extracting Faculty...');
-      await new Promise((resolve) => setTimeout(resolve, 400));
 
       setLoadingStep('Generating Weekly Schedule...');
-      await new Promise((resolve) => setTimeout(resolve, 400));
 
       const courseStats = calculateStats(parsed);
 
@@ -98,6 +93,7 @@ export function UploadTimetablePage() {
   };
 
   const handleClear = () => {
+    if (!window.confirm('Clear your imported timetable?')) return;
     setCourses([]);
     setStats(null);
     setInputText('');
@@ -113,7 +109,7 @@ export function UploadTimetablePage() {
         transition={{ duration: 0.4 }}
       >
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Upload Timetable</h1>
+          <h1 className="page-title mb-2">Upload Timetable</h1>
           <p className="text-muted-foreground">
             Import your registered VTOP timetable by simply copying and pasting the
             timetable text.
@@ -127,7 +123,7 @@ export function UploadTimetablePage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="space-y-6"
+              className="grid gap-5 xl:grid-cols-[.9fr_1.1fr] items-start"
             >
               {/* Tutorial Section */}
               <Card>
@@ -139,7 +135,7 @@ export function UploadTimetablePage() {
                   <img
                     src="/tutorials/copying_timetable.gif"
                     alt="How to copy timetable from VTOP"
-                    className="rounded-lg overflow-hidden shadow-md w-full"
+                    className="rounded-lg border w-full"
                   />
 
                   <ol className="space-y-2 list-decimal list-inside text-sm">
@@ -163,7 +159,7 @@ export function UploadTimetablePage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <Textarea
-                    placeholder="Paste your copied VTOP timetable here..."
+                    aria-label="VTOP timetable text" placeholder="Paste your copied VTOP timetable here..."
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
                     className="min-h-[300px] font-mono text-sm"
@@ -173,7 +169,7 @@ export function UploadTimetablePage() {
                     <motion.div
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="flex items-center gap-2 text-destructive text-sm"
+                      role="alert" className="flex items-center gap-2 text-destructive text-sm"
                     >
                       <AlertCircle className="h-4 w-4" />
                       {error}
@@ -214,7 +210,7 @@ export function UploadTimetablePage() {
               {/* Success Banner */}
               <Card className="bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800">
                 <CardContent className="pt-6">
-                  <div className="flex items-start justify-between">
+                  <div className="flex flex-wrap gap-3 items-start justify-between">
                     <div className="flex items-start gap-3">
                       <CheckCircle className="h-6 w-6 text-green-600 dark:text-green-400 mt-0.5" />
                       <div>
@@ -235,7 +231,7 @@ export function UploadTimetablePage() {
               </Card>
 
               {/* Stats */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <Card>
                   <CardContent className="pt-6">
                     <div className="flex items-center gap-3">
