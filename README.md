@@ -77,6 +77,22 @@ Security measures include:
 
 ---
 
+### Google sign-in flow
+
+The login page requests a Google authorization URL in the background, retrying while the free Render instance starts. After Google authenticates a verified VIT student email, the backend returns a short-lived, one-time code to the frontend. The code is exchanged for JWTs using a browser-generated verifier. Hashed OAuth state and exchange codes are stored in MongoDB with a TTL index, so the flow does not rely on third-party cookies or server memory.
+
+Set `GOOGLE_CALLBACK_URL` to the backend's public `/api/auth/google/callback` URL and register that exact URL with the Google OAuth client. Set `FRONTEND_URL` to the frontend origin and `VITE_API_URL` to the backend's public `/api` URL.
+
+Google does not provide a VIT registration number. New Google accounts receive a unique internal pending identifier until a real registration number can be provided; it is not shown as a campus registration number in the UI.
+
+Run the OAuth integration tests (the Google network calls and MongoDB are mocked):
+
+```bash
+npm run test:oauth
+```
+
+---
+
 # Timetable Parser
 
 The application accepts the timetable HTML exported from VTOP and automatically:
@@ -115,7 +131,6 @@ Students can
 - Express.js
 - Passport.js
 - JWT
-- Express Session
 
 ## Database
 
@@ -141,8 +156,9 @@ Students can
 ```
 POST   /api/auth/register
 POST   /api/auth/login
-GET    /api/auth/google
+POST   /api/auth/google/start
 GET    /api/auth/google/callback
+POST   /api/auth/exchange-token
 GET    /api/auth/me
 ```
 
@@ -210,10 +226,11 @@ npm run dev
 ```env
 MONGODB_URI=
 JWT_SECRET=
+JWT_REFRESH_SECRET=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
-FRONTEND_URL=
-SESSION_SECRET=
+GOOGLE_CALLBACK_URL=http://localhost:3000/api/auth/google/callback
+FRONTEND_URL=http://localhost:5173
 ```
 
 ---

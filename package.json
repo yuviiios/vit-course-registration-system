@@ -8,7 +8,8 @@
     "dev": "nodemon src/server.js",
     "seed": "node seedData.js",
     "test:auth": "node testAuth.js",
-    "legacy": "node server.js"
+    "legacy": "node server.js",
+    "test:oauth": "node --test tests/googleOAuth.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

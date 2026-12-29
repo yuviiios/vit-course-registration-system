@@ -17,7 +17,7 @@ export function ProfilePage() {
     .slice(0, 2);
 
   const fields = [
-    { label: 'Registration Number', value: user?.registrationNumber },
+    { label: 'Registration Number', value: user?.registrationNumber?.startsWith('PENDING-') ? undefined : user?.registrationNumber },
     { label: 'Email', value: user?.email },
     { label: 'Branch', value: user?.branch },
     { label: 'Semester', value: user?.semester?.toString() },
