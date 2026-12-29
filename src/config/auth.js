@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const { randomUUID } = require('node:crypto');
 const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 
@@ -65,12 +66,14 @@ function configureGoogleAuth(studentsCollection) {
       },
       async (accessToken, refreshToken, profile, done) => {
         try {
-          const email = profile.emails?.[0]?.value;
+          const googleEmail = profile.emails?.[0];
+          const email = googleEmail?.value?.toLowerCase();
 
           // Validate college email
-          if (!email || !isCollegeEmail(email)) {
+          if (!email || !isCollegeEmail(email) || googleEmail.verified !== true || !profile.id) {
             return done(null, false, {
-              message: 'Only VIT college emails (@vitstudent.ac.in) are allowed'
+              code: 'college_email_required',
+              message: 'Only verified VIT college emails (@vitstudent.ac.in) are allowed'
             });
           }
 
@@ -80,12 +83,15 @@ function configureGoogleAuth(studentsCollection) {
           if (!student) {
             // Create new student from Google profile
             const newStudent = {
-              studentId: `STU_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+              studentId: `STU_${randomUUID()}`,
+              // Unique internal placeholder; Google does not provide a VIT registration number.
+              registrationNumber: `PENDING-${randomUUID()}`,
               email,
               name: profile.displayName || email.split('@')[0],
               googleId: profile.id,
               profilePicture: profile.photos?.[0]?.value,
               authProvider: 'google',
+              role: 'student',
               emailVerified: true,
               semester: 1, // Default
               branch: 'UNKNOWN', // Will be updated by student
@@ -96,6 +102,10 @@ function configureGoogleAuth(studentsCollection) {
             const result = await studentsCollection.insertOne(newStudent);
             student = { ...newStudent, _id: result.insertedId };
           } else {
+            // Never silently replace a different Google identity linked to an account.
+            if (student.googleId && student.googleId !== profile.id) {
+              return done(null, false, { message: 'Google account does not match this student' });
+            }
             // Update existing student with Google info
             await studentsCollection.updateOne(
               { email },
@@ -118,21 +128,6 @@ function configureGoogleAuth(studentsCollection) {
       }
     )
   );
-
-  // Serialize user for session
-  passport.serializeUser((user, done) => {
-    done(null, user.studentId);
-  });
-
-  // Deserialize user from session
-  passport.deserializeUser(async (studentId, done) => {
-    try {
-      const student = await studentsCollection.findOne({ studentId });
-      done(null, student);
-    } catch (error) {
-      done(error, null);
-    }
-  });
 }
 
 module.exports = {

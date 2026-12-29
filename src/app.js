@@ -1,7 +1,6 @@
 // Express application setup
 const express = require('express');
 const cors = require('cors');
-const session = require('express-session');
 const passport = require('passport');
 const cookieParser = require('cookie-parser');
 const routes = require('./routes');
@@ -9,35 +8,19 @@ const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
+// Render terminates TLS and forwards requests through a reverse proxy.
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
 // Middleware
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, ''),
   credentials: true,
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-
-// Session configuration (for Google OAuth)
-if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
-  throw new Error('SESSION_SECRET environment variable is required in production');
-}
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET || 'dev-only-secret-not-for-production',
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      secure: process.env.NODE_ENV === 'production',
-      httpOnly: true,
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    },
-  })
-);
-
-// Initialize Passport
+// OAuth state is stored in MongoDB; JWT authentication is stateless.
 app.use(passport.initialize());
-app.use(passport.session());
 
 // Request logging (development)
 if (process.env.NODE_ENV === 'development') {

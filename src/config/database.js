@@ -32,6 +32,7 @@ class Database {
     await this.db.collection('courses').createIndex({ courseCode: 1 }, { unique: true });
     await this.db.collection('enrollments').createIndex({ studentId: 1, offeringId: 1 }, { unique: true });
     await this.db.collection('courseOfferings').createIndex({ courseCode: 1, semester: 1, academicYear: 1 });
+    await this.db.collection('oauthFlows').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     console.log("✅ Database indexes created");
   }
 

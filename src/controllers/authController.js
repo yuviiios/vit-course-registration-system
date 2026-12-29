@@ -117,64 +117,6 @@ class AuthController {
     });
   });
 
-  /**
-   * Google OAuth callback handler
-   * GET /api/auth/google/callback
-   */
-  googleCallback = catchAsync(async (req, res) => {
-    // User is attached by passport middleware
-    if (!req.user) {
-      throw new AppError('Google authentication failed', 401);
-    }
-
-    // Remove password from response
-    const { password, ...studentWithoutPassword } = req.user;
-
-    // Generate tokens
-    const tokens = this.authService.generateTokens(studentWithoutPassword);
-
-    // Set tokens in secure httpOnly cookies and redirect without exposing in URL
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-    const isProduction = process.env.NODE_ENV === 'production';
-
-    res.cookie('auth_access_token', tokens.accessToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      maxAge: 60 * 1000, // 1 minute - short-lived transfer cookie
-      path: '/',
-    });
-    res.cookie('auth_refresh_token', tokens.refreshToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      maxAge: 60 * 1000,
-      path: '/',
-    });
-
-    res.redirect(`${frontendUrl}/auth/callback`);
-  });
-  /**
-   * Exchange OAuth cookies for tokens (called by frontend after redirect)
-   * GET /api/auth/exchange-token
-   */
-  exchangeToken = catchAsync(async (req, res) => {
-    const accessToken = req.cookies?.auth_access_token;
-    const refreshToken = req.cookies?.auth_refresh_token;
-
-    if (!accessToken || !refreshToken) {
-      throw new AppError('No auth tokens found. Please try logging in again.', 401);
-    }
-
-    // Clear the transfer cookies immediately
-    res.clearCookie('auth_access_token');
-    res.clearCookie('auth_refresh_token');
-
-    res.status(200).json({
-      success: true,
-      data: { accessToken, refreshToken },
-    });
-  });
 }
 
 module.exports = AuthController;

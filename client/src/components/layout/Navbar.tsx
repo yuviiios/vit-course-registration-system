@@ -59,7 +59,7 @@ export function Navbar() {
             <>
               <Link to="/profile" className="sidebar-profile" onClick={() => setOpenPath(null)}>
                 <span className="sidebar-avatar">{initials}</span>
-                <span className="min-w-0 flex-1"><strong>{user?.name}</strong><small>{user?.registrationNumber || user?.email}</small></span>
+                <span className="min-w-0 flex-1"><strong>{user?.name}</strong><small>{(user?.registrationNumber && !user.registrationNumber.startsWith('PENDING-') ? user.registrationNumber : user?.email)}</small></span>
                 <ChevronRight size={16} className="shrink-0" />
               </Link>
               <button type="button" className="nav-item logout" onClick={handleLogout}><LogOut size={18} /> Sign out</button>
