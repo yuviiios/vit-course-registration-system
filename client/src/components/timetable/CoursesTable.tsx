@@ -34,12 +34,12 @@ export function CoursesTable({ courses }: CoursesTableProps) {
   return (
     <TooltipProvider>
       <div className="space-y-4">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <h3 className="text-lg font-semibold">Course Details</h3>
-          <div className="relative flex-1 max-w-sm ml-auto">
+          <div className="relative flex-1 min-w-[180px] max-w-sm ml-auto">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search by subject, code, or faculty..."
+              aria-label="Search imported courses" placeholder="Search by subject, code, or faculty..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9"
@@ -47,7 +47,7 @@ export function CoursesTable({ courses }: CoursesTableProps) {
           </div>
         </div>
 
-        <div className="border rounded-lg">
+        <div className="border rounded-xl bg-card overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -72,11 +72,11 @@ export function CoursesTable({ courses }: CoursesTableProps) {
                 <TableCell className="text-center">{course.credits}</TableCell>
                 <TableCell>
                   <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div className="flex items-center gap-1 cursor-help">
+                    <TooltipTrigger render={<button type="button" className="flex items-center gap-1 cursor-help" aria-label={getSlotDescription(course.slot)} />}>
+                      <span className="flex items-center gap-1">
                         <Badge variant="outline">{course.slot}</Badge>
                         <Clock className="h-3 w-3 text-muted-foreground" />
-                      </div>
+                      </span>
                     </TooltipTrigger>
                     <TooltipContent>
                       <p className="text-xs">{getSlotDescription(course.slot)}</p>

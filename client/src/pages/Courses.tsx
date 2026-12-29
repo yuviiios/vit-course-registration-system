@@ -5,151 +5,75 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Search, BookOpen, Filter } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Search, BookOpen, SlidersHorizontal, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import type { Course } from '@/types';
 
 export function CoursesPage() {
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('');
-
-  const { data: courses, isLoading } = useQuery({
-    queryKey: ['courses', department],
+  const [type, setType] = useState('');
+  const { data: courses = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['courses'],
     queryFn: async () => {
-      const params = department ? { department } : undefined;
-      const { data } = await coursesApi.getAll(params);
+      const { data } = await coursesApi.getAll();
       return data.data?.courses ?? [];
     },
   });
 
-  const filtered = courses?.filter(
-    (c: Course) =>
-      c.courseName.toLowerCase().includes(search.toLowerCase()) ||
-      c.courseCode.toLowerCase().includes(search.toLowerCase())
+  const departments = [...new Set(courses.map(c => c.department))].sort();
+  const types = [...new Set(courses.map(c => c.courseType))].sort();
+  const query = search.trim().toLowerCase();
+  const filtered = courses.filter(c =>
+    (!department || c.department === department) &&
+    (!type || c.courseType === type) &&
+    [c.courseCode, c.courseName].some(value => value.toLowerCase().includes(query))
   );
 
-  const departments = [...new Set(courses?.map((c: Course) => c.department) ?? [])];
-
   return (
-    <div className="container mx-auto max-w-7xl px-4 py-8">
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-      >
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">Course Catalog</h1>
-            <p className="text-muted-foreground mt-1">
-              Browse all available courses at VIT
-            </p>
-          </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search courses..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon">
-                  <Filter className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setDepartment('')}>
-                  All Departments
-                </DropdownMenuItem>
-                {departments.map((dept) => (
-                  <DropdownMenuItem key={dept} onClick={() => setDepartment(dept)}>
-                    {dept}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+    <div className="container mx-auto max-w-7xl px-4 py-8 space-y-6">
+      <div>
+        <h1 className="page-title">Course catalog</h1>
+        <p className="text-sm text-muted-foreground mt-2">Explore VIT courses by department, type and credit value.</p>
+      </div>
+      <div className="bg-card border rounded-xl p-4 flex flex-wrap gap-3 items-center">
+        <div className="relative flex-1 min-w-[180px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <Input aria-label="Search courses" placeholder="Search by course name or code" value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
         </div>
-
-        {department && (
-          <div className="mb-4 flex items-center gap-2">
-            <Badge variant="secondary">{department}</Badge>
-            <Button variant="ghost" size="sm" onClick={() => setDepartment('')}>
-              Clear filter
-            </Button>
-          </div>
-        )}
-
-        {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <Card key={i}>
-                <CardContent className="p-6">
-                  <Skeleton className="h-5 w-3/4 mb-2" />
-                  <Skeleton className="h-4 w-1/2 mb-4" />
-                  <Skeleton className="h-3 w-full" />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        ) : !filtered?.length ? (
-          <div className="text-center py-16">
-            <BookOpen className="h-12 w-12 mx-auto mb-4 text-muted-foreground/40" />
-            <h3 className="text-lg font-medium mb-1">No courses found</h3>
-            <p className="text-muted-foreground text-sm">
-              {search ? 'Try adjusting your search' : 'No courses available'}
-            </p>
-          </div>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((course: Course, i: number) => (
-              <motion.div
-                key={course.courseCode}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: i * 0.05 }}
-              >
-                <Card className="hover:shadow-md transition-shadow">
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between mb-3">
-                      <div>
-                        <h3 className="font-semibold text-sm">{course.courseName}</h3>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {course.courseCode}
-                        </p>
-                      </div>
-                      <Badge variant="outline">{course.credits} cr</Badge>
-                    </div>
-                    <div className="flex items-center gap-2 mt-3">
-                      <Badge variant="secondary" className="text-xs">
-                        {course.department}
-                      </Badge>
-                      <Badge variant="secondary" className="text-xs">
-                        {course.courseType}
-                      </Badge>
-                    </div>
-                    {course.description && (
-                      <p className="text-xs text-muted-foreground mt-3 line-clamp-2">
-                        {course.description}
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
-        )}
-      </motion.div>
+        <div className="flex flex-wrap gap-2 items-center">
+          <SlidersHorizontal size={17} className="text-muted-foreground hidden sm:block" />
+          <select aria-label="Department" className="h-10 rounded-lg border border-input bg-card px-3 text-sm max-w-full" value={department} onChange={e => setDepartment(e.target.value)}>
+            <option value="">All departments</option>{departments.map(d => <option key={d} value={d}>{d}</option>)}
+          </select>
+          <select aria-label="Course type" className="h-10 rounded-lg border border-input bg-card px-3 text-sm max-w-full" value={type} onChange={e => setType(e.target.value)}>
+            <option value="">All types</option>{types.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+          {(department || type || search) && <Button variant="ghost" size="sm" onClick={() => {setDepartment(''); setType(''); setSearch('');}}>Clear</Button>}
+        </div>
+      </div>
+      {!isLoading && !isError && <p className="text-sm text-muted-foreground" aria-live="polite">Showing {filtered.length} of {courses.length} courses</p>}
+      {isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[1,2,3,4,5,6].map(i => <Skeleton key={i} className="h-44 rounded-xl" />)}</div>
+      ) : isError ? (
+        <div className="bg-card border rounded-xl py-14 text-center"><AlertCircle className="mx-auto mb-3 text-destructive" /><h2 className="font-semibold">Couldn't load courses</h2><Button variant="outline" className="mt-4" onClick={() => refetch()}>Try again</Button></div>
+      ) : !filtered.length ? (
+        <div className="rounded-xl bg-card border py-14 text-center"><BookOpen className="size-10 text-muted-foreground mx-auto mb-3" /><h2 className="font-semibold">No matching courses</h2><p className="text-sm text-muted-foreground mt-2">Try another search or reset your filters.</p><Button variant="outline" className="mt-4" onClick={() => {setSearch('');setDepartment('');setType('');}}>Reset filters</Button></div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map(course => (
+            <Card key={course.courseCode} className="py-0 hover:border-primary/40 transition-colors h-full">
+              <CardContent className="p-5 flex flex-col gap-4 h-full">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-primary font-semibold font-mono">{course.courseCode}</span>
+                  <Badge variant="outline">{course.credits} credits</Badge>
+                </div>
+                <div className="flex-1"><h2 className="font-semibold text-base leading-snug">{course.courseName}</h2>{course.description && <p className="text-sm text-muted-foreground mt-2 line-clamp-3">{course.description}</p>}</div>
+                <div className="flex flex-wrap gap-2 pt-3 border-t"><Badge variant="secondary">{course.department}</Badge><Badge variant="outline">{course.courseType}</Badge></div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

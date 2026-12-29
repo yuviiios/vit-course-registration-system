@@ -1,109 +1,49 @@
 import { useMemo } from 'react';
 import type { TimetableCourse } from '@/types';
-import { getCourseColor } from '@/utils/timetableParser';
 import { resolveSlot } from '@/utils/slotMapping';
-import { Card } from '@/components/ui/card';
+import { Calendar } from 'lucide-react';
 
-interface WeeklyViewProps {
-  courses: TimetableCourse[];
-}
-
+interface WeeklyViewProps { courses: TimetableCourse[]; }
 const ALL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 
 export function WeeklyView({ courses }: WeeklyViewProps) {
-  const { schedule, days } = useMemo(() => {
-    const slots: Record<string, Record<string, TimetableCourse[]>> = {};
-    const activeDays = new Set<string>();
-
-    courses.forEach((course) => {
-      const slotTimes = resolveSlot(course.slot);
-      if (!slotTimes.length) return;
-
-      slotTimes.forEach(({ day, startTime, endTime }) => {
-        const timeKey = `${startTime}-${endTime}`;
-        if (!slots[timeKey]) slots[timeKey] = {};
-        if (!slots[timeKey][day]) slots[timeKey][day] = [];
-        const existing = slots[timeKey][day];
-        if (!existing.some((c) => c.courseCode === course.courseCode)) {
-          existing.push(course);
-        }
-        activeDays.add(day);
-      });
-    });
-
-    const days = ALL_DAYS.filter((d) => activeDays.has(d));
-
-    const schedule = Object.entries(slots)
-      .map(([time, dayCourses]) => ({
-        time,
-        displayTime: time.split('-')[0],
-        courses: dayCourses,
-      }))
-      .sort((a, b) => a.displayTime.localeCompare(b.displayTime));
-
-    return { schedule, days };
+  const schedule = useMemo(() => {
+    const rows: Record<string, { course: TimetableCourse; startTime: string; endTime: string }[]> = {};
+    for (const course of courses) {
+      for (const { day, startTime, endTime } of resolveSlot(course.slot)) {
+        const list = rows[day] ?? (rows[day] = []);
+        if (!list.some(c => c.course.courseCode === course.courseCode && c.startTime === startTime && c.endTime === endTime)) list.push({course, startTime, endTime});
+      }
+    }
+    Object.values(rows).forEach(list => list.sort((a,b) => a.startTime.localeCompare(b.startTime)));
+    return rows;
   }, [courses]);
-
-  const gridCols = `grid-cols-${days.length + 1}`;
-
+  const days = ALL_DAYS.filter((d, index) => index < 5 || schedule[d]?.length);
   return (
-    <div className="space-y-4">
-      <h3 className="text-lg font-semibold">Weekly Timetable</h3>
-      <div className="overflow-x-auto">
-        <div className="min-w-[800px]">
-          {/* Header */}
-          <div className="grid gap-2 mb-2" style={{ gridTemplateColumns: `80px repeat(${days.length}, 1fr)` }}>
-            <div className="font-semibold text-sm text-muted-foreground">Time</div>
-            {days.map((day) => (
-              <div key={day} className="font-semibold text-sm text-center">
-                {day}
+    <section className="space-y-4">
+      <div><h3 className="font-semibold text-lg">Weekly timetable</h3><p className="text-sm text-muted-foreground mt-1">Classes grouped by day and sorted by start time.</p></div>
+      {Object.keys(schedule).length === 0 ? (
+        <div className="rounded-xl bg-card border p-8 text-center text-muted-foreground"><Calendar className="mx-auto mb-3" /> No timetable data available</div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+          {days.map(day => (
+            <div key={day} className="rounded-xl border bg-card min-w-0 overflow-hidden">
+              <div className="bg-muted/75 px-3 py-3 border-b flex items-center justify-between gap-2"><h4 className="font-semibold text-sm">{day}</h4><span className="text-xs text-muted-foreground">{schedule[day]?.length ?? 0}</span></div>
+              <div className="p-2.5 space-y-2">
+                {(schedule[day] ?? []).map(({course, startTime, endTime}) => (
+                  <div key={`${course.courseCode}-${startTime}-${endTime}`} className={`rounded-lg border-l-4 p-3 ${course.courseType === 'Lab' ? 'bg-[#f4efff] border-[#9271d6]' : 'bg-[#eef3ff] border-[#5475eb]'}`}>
+                    <p className="text-xs font-semibold text-[#384b70] tabular-nums">{startTime} – {endTime}</p>
+                    <p className="font-semibold text-sm mt-2 text-[#182641] break-words">{course.subjectName}</p>
+                    <p className="text-xs text-[#384b70] mt-1">{course.courseCode} · {course.courseType}</p>
+                    <p className="text-xs text-[#384b70] mt-1">{course.venue}</p>
+                  </div>
+                ))}
+                {!schedule[day]?.length && <p className="text-xs text-muted-foreground text-center py-5">No classes</p>}
               </div>
-            ))}
-          </div>
-
-          {/* Time slots */}
-          <div className="space-y-2">
-            {schedule.map((slot) => (
-              <div key={slot.time} className="grid gap-2" style={{ gridTemplateColumns: `80px repeat(${days.length}, 1fr)` }}>
-                <div className="text-sm font-medium text-muted-foreground py-2">
-                  {slot.displayTime}
-                </div>
-                {days.map((day) => {
-                  const dayCourses = slot.courses[day] || [];
-                  return (
-                    <Card
-                      key={day}
-                      className={`p-2 min-h-[60px] ${
-                        dayCourses.length > 0
-                          ? `${getCourseColor(dayCourses[0].courseCode)} text-white`
-                          : 'bg-muted/20'
-                      }`}
-                    >
-                      {dayCourses.map((course) => (
-                        <div key={course.courseCode} className="text-xs space-y-0.5 mb-1 last:mb-0">
-                          <div className="font-semibold truncate">
-                            {course.courseCode}
-                          </div>
-                          <div className="truncate opacity-90">
-                            {course.subjectName}
-                          </div>
-                          <div className="opacity-75">{course.venue}</div>
-                        </div>
-                      ))}
-                    </Card>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-
-          {schedule.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              No timetable data available
             </div>
-          )}
+          ))}
         </div>
-      </div>
-    </div>
+      )}
+    </section>
   );
 }

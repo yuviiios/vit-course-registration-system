@@ -25,12 +25,13 @@ export function ProfilePage() {
   ];
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-8">
+    <div className="container mx-auto max-w-4xl px-4 py-8">
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
       >
+        <div className="mb-6"><h1 className="page-title">My profile</h1><p className="text-sm text-muted-foreground mt-2">Manage your student information and academic details.</p></div>
         <Card>
           <CardHeader className="text-center pb-2">
             <div className="flex justify-end mb-2">
@@ -55,9 +56,9 @@ export function ProfilePage() {
               {fields.map(
                 (field) =>
                   field.value && (
-                    <div key={field.label} className="flex justify-between items-center">
+                    <div key={field.label} className="flex flex-wrap justify-between gap-2 items-center border-b pb-3 last:border-0 last:pb-0">
                       <span className="text-sm text-muted-foreground">{field.label}</span>
-                      <span className="text-sm font-medium">{field.value}</span>
+                      <span className="text-sm font-medium break-all">{field.value}</span>
                     </div>
                   )
               )}

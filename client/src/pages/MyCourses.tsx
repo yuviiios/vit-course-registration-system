@@ -2,12 +2,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { enrollmentsApi } from '@/api/enrollments';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/useToast';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BookOpen, Trash2, Loader2, Calendar, Upload } from 'lucide-react';
+import { BookOpen, Trash2, Loader2, Calendar } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import type { Enrollment } from '@/types';
@@ -20,7 +20,7 @@ export function MyCoursesPage() {
   const queryClient = useQueryClient();
   const { courses: vtopCourses, hasData: hasVtopData } = useTimetableData();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['my-enrollments', user?.studentId],
     queryFn: async () => {
       if (!user?.studentId) return null;
@@ -35,6 +35,7 @@ export function MyCoursesPage() {
     onSuccess: () => {
       toast.success('Course dropped successfully');
       queryClient.invalidateQueries({ queryKey: ['my-enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['available-offerings'] });
     },
     onError: (err: unknown) => {
       const message =
@@ -45,7 +46,6 @@ export function MyCoursesPage() {
   });
 
   const enrollments = data?.enrollments ?? [];
-  const cgpa = data?.cgpa;
   const activeCourses = getActiveCourses(vtopCourses);
   const merged = mergeCourses(enrollments, activeCourses);
 
@@ -69,17 +69,15 @@ export function MyCoursesPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
       >
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-wrap gap-4 items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">My Courses</h1>
+            <h1 className="page-title">My Courses</h1>
             <p className="text-muted-foreground mt-1">
               {user?.cgpa != null && user.cgpa > 0 && `CGPA: ${user.cgpa.toFixed(2)} • `}
               {merged.length} course{merged.length !== 1 ? 's' : ''}
             </p>
           </div>
-          <Button asChild>
-            <Link to="/offerings">Register More</Link>
-          </Button>
+          <Link to="/offerings" className={buttonVariants()}>Register More</Link>
         </div>
 
         {isLoading ? (
@@ -93,6 +91,8 @@ export function MyCoursesPage() {
               </Card>
             ))}
           </div>
+        ) : isError ? (
+          <Card><CardContent className="p-8 text-center"><p className="font-semibold">Unable to load your courses.</p><Button variant="outline" className="mt-4" onClick={() => refetch()}>Try again</Button></CardContent></Card>
         ) : !enrollments.length && !hasVtopData ? (
           <Card>
             <CardContent className="text-center py-16">
@@ -101,9 +101,7 @@ export function MyCoursesPage() {
               <p className="text-muted-foreground text-sm mb-4">
                 Start by browsing available courses
               </p>
-              <Button asChild>
-                <Link to="/offerings">Browse Courses</Link>
-              </Button>
+              <Link to="/offerings" className={buttonVariants()}>Browse Courses</Link>
             </CardContent>
           </Card>
         ) : (
@@ -128,13 +126,13 @@ export function MyCoursesPage() {
                   transition={{ duration: 0.2, delay: i * 0.05 }}
                 >
                   <Card>
-                    <CardContent className="p-4 flex items-center justify-between">
-                      <div className="flex items-center gap-4">
+                    <CardContent className="p-4 flex flex-wrap items-center gap-3 justify-between">
+                      <div className="flex min-w-0 items-center gap-4">
                         <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                           <BookOpen className="h-5 w-5 text-primary" />
                         </div>
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <p className="font-medium text-sm">
                               {item.vtopData?.subjectName || (item as any).courseName || item.courseCode}
                             </p>
@@ -182,7 +180,7 @@ export function MyCoursesPage() {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => dropMutation.mutate((item as any).enrollmentId)}
+                            onClick={() => { if (window.confirm('Drop this course?')) dropMutation.mutate((item as any).enrollmentId); }}
                             disabled={dropMutation.isPending}
                             aria-label="Drop course"
                           >
@@ -209,8 +207,8 @@ export function MyCoursesPage() {
                 transition={{ duration: 0.2, delay: i * 0.05 }}
               >
                 <Card>
-                  <CardContent className="p-4 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
+                  <CardContent className="p-4 flex flex-wrap items-center gap-3 justify-between">
+                    <div className="flex min-w-0 items-center gap-4">
                       <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                         <BookOpen className="h-5 w-5 text-primary" />
                       </div>
@@ -244,7 +242,7 @@ export function MyCoursesPage() {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-destructive hover:text-destructive"
-                          onClick={() => dropMutation.mutate(enrollment.enrollmentId)}
+                          onClick={() => { if (window.confirm('Drop this course?')) dropMutation.mutate(enrollment.enrollmentId); }}
                           disabled={dropMutation.isPending}
                           aria-label="Drop course"
                         >
@@ -272,8 +270,8 @@ export function MyCoursesPage() {
                     transition={{ duration: 0.2, delay: i * 0.05 }}
                   >
                     <Card>
-                      <CardContent className="p-4 flex items-center justify-between">
-                        <div className="flex items-center gap-4">
+                      <CardContent className="p-4 flex flex-wrap items-center gap-3 justify-between">
+                        <div className="flex min-w-0 items-center gap-4">
                           <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                             <Calendar className="h-5 w-5 text-primary" />
                           </div>
@@ -290,7 +288,7 @@ export function MyCoursesPage() {
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Badge variant="outline" className="text-xs">{course.credits} Credits</Badge>
                           <Badge variant="secondary" className="text-xs">{course.courseType}</Badge>
                         </div>

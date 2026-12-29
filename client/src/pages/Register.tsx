@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { GraduationCap, Loader2 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Loader2 } from 'lucide-react';
+import { AuthShell } from '@/components/layout/AuthShell';
 
 export function RegisterPage() {
   const [form, setForm] = useState({
@@ -49,25 +49,15 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-12">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-      >
-        <Card className="w-full max-w-md shadow-lg">
-          <CardHeader className="text-center space-y-2">
-            <div className="flex justify-center mb-2">
-              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                <GraduationCap className="h-6 w-6 text-primary" />
-              </div>
-            </div>
-            <CardTitle className="text-2xl font-bold">Create account</CardTitle>
+    <AuthShell>
+        <Card className="w-full">
+          <CardHeader className="space-y-2">
+            <CardTitle className="text-3xl font-bold tracking-tight">Create account</CardTitle>
             <CardDescription>Register for VIT course management</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid sm:grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="registrationNumber">Reg. Number</Label>
                   <Input
@@ -116,7 +106,7 @@ export function RegisterPage() {
                   minLength={6}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid sm:grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="branch">Branch</Label>
                   <Input
@@ -155,7 +145,6 @@ export function RegisterPage() {
             </p>
           </CardContent>
         </Card>
-      </motion.div>
-    </div>
+    </AuthShell>
   );
 }
